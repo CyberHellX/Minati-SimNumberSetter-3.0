@@ -400,13 +400,13 @@ public:
     }
 
     void preAppSpecialize(zygisk::AppSpecializeArgs *args) override {
-        if (!args || !args->nice_name || !(*args->nice_name)) {
+        if (!args || !args->nice_name) {
             api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
             return;
         }
-        const char *name = env_->GetStringUTFChars(*args->nice_name, nullptr);
+        const char *name = env_->GetStringUTFChars(args->nice_name, nullptr);
         bool isPhone = (name && strcmp(name, "com.android.phone") == 0);
-        if (name) env_->ReleaseStringUTFChars(*args->nice_name, name);
+        if (name) env_->ReleaseStringUTFChars(args->nice_name, name);
 
         if (!isPhone) {
             api_->setOption(zygisk::Option::DLCLOSE_MODULE_LIBRARY);
