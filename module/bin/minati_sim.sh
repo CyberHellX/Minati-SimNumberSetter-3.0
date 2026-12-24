@@ -514,7 +514,9 @@ cmd_zygisk_status() {
   [ -z "$PROVIDER" ] && [ -d /data/adb/magisk ] && PROVIDER="Magisk Zygisk"
 
   HAS_SO=0
-  [ -f "$MODDIR/zygisk/arm64-v8a.so" ] || [ -f "$MODDIR/zygisk/armeabi-v7a.so" ] && HAS_SO=1
+  if [ -f "$MODDIR/zygisk/arm64-v8a.so" ] || [ -f "$MODDIR/zygisk/armeabi-v7a.so" ]; then
+    HAS_SO=1
+  fi
 
   LAST_LOG=""
   [ -f "$MODDIR/zygisk.log" ] && LAST_LOG="$(tail -n 1 "$MODDIR/zygisk.log" 2>/dev/null)"
@@ -539,7 +541,7 @@ cmd_hw_set() {
   SLOT="$(sanitize_id "$1")"
   NUM="$(sanitize_number "$2")"
   [ "$SLOT" != "0" ] && [ "$SLOT" != "1" ] && { printf '{"ok":false,"error":"Slot must be 0 or 1"}\n'; return 1; }
-  if [ ! -f "$MODDIR/zygisk_state.json" ]; then
+  if [ ! -f "$MODDIR/zygisk_state.json" ] || ! grep -q '"active":true' "$MODDIR/zygisk_state.json" 2>/dev/null; then
     printf '{"ok":false,"error":"Zygisk hook not active yet. Enable ReZygisk/ZygiskNext and reboot."}\n'
     return 1
   fi

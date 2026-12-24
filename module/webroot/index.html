@@ -828,14 +828,24 @@
         });
 
         card.querySelector(".js-save-both").addEventListener("click", async () => {
-          await saveNumber(subId, slot, numInput.value);
-          if (slot === 0 || slot === 1) await saveHardwareNumber(slot, numInput.value);
+          const ok = await saveNumber(subId, slot, numInput.value);
+          if (!ok) return;
+          if ((slot === 0 || slot === 1) && currentZygisk.active) {
+            await saveHardwareNumber(slot, numInput.value);
+          } else if (slot === 0 || slot === 1) {
+            showToast(numInput.value ? `Saved ${numInput.value} to DB (Zygisk inactive — tap Reload or reboot)` : "Cleared DB (Zygisk inactive)");
+          }
         });
         card.querySelector(".js-save-hw").addEventListener("click", () => saveHardwareNumber(slot, numInput.value));
         card.querySelector(".js-save-num").addEventListener("click", () => saveNumber(subId, slot, numInput.value));
         card.querySelector(".js-clear-num").addEventListener("click", async () => {
-          await saveNumber(subId, slot, "");
-          if (slot === 0 || slot === 1) await saveHardwareNumber(slot, "");
+          const ok = await saveNumber(subId, slot, "");
+          if (!ok) return;
+          if ((slot === 0 || slot === 1) && currentZygisk.active) {
+            await saveHardwareNumber(slot, "");
+          } else if (slot === 0 || slot === 1) {
+            showToast("Cleared DB number (Zygisk inactive — hardware SIM skipped)");
+          }
         });
         card.querySelector(".js-save-name").addEventListener("click", () => saveName(subId, slot, nameInput.value));
       });
@@ -854,6 +864,10 @@
         saveDemo(d);
         showToast(clean ? `Hardware EF_MSISDN queued on SIM${slot + 1}: ${clean}` : `Cleared EF_MSISDN on SIM${slot + 1}`);
         loadAll();
+        return;
+      }
+      if (!currentZygisk.active) {
+        showToast("Zygisk inactive: " + (currentZygisk.lastStatus || "enable ReZygisk/ZygiskNext & reboot"));
         return;
       }
       showToast(`Writing EF_MSISDN to SIM${slot + 1} via Zygisk…`);
@@ -883,7 +897,7 @@
         saveDemo(d);
         showToast(clean ? `Saved ${clean} (auto-backed up)` : "Cleared subscriber number");
         loadAll();
-        return;
+        return true;
       }
 
       const res = await execRoot(`sh ${shQuote(SCRIPT)} set-number ${shQuote(subId)} ${shQuote(clean)} ${shQuote(slot)}`);
@@ -891,8 +905,10 @@
       if (data.ok) {
         showToast(clean ? `Saved ${clean} — tap Reload Telephony or reboot` : "Cleared — tap Reload Telephony or reboot");
         loadAll();
+        return true;
       } else {
         showToast("Error: " + data.error);
+        return false;
       }
     }
 

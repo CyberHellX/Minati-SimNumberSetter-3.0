@@ -2,6 +2,7 @@
 #include <cstring>
 #include <cstdint>
 #include <cstdio>
+#include <cerrno>
 #include <string>
 #include <thread>
 #include <chrono>
@@ -38,7 +39,11 @@ static bool write_all(int fd, const void *buf, size_t len) {
     const uint8_t *p = static_cast<const uint8_t *>(buf);
     while (len > 0) {
         ssize_t n = send(fd, p, len, MSG_NOSIGNAL);
-        if (n <= 0) return false;
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            return false;
+        }
+        if (n == 0) return false;
         p += n;
         len -= static_cast<size_t>(n);
     }
@@ -49,7 +54,11 @@ static bool read_all(int fd, void *buf, size_t len) {
     uint8_t *p = static_cast<uint8_t *>(buf);
     while (len > 0) {
         ssize_t n = recv(fd, p, len, 0);
-        if (n <= 0) return false;
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            return false;
+        }
+        if (n == 0) return false;
         p += n;
         len -= static_cast<size_t>(n);
     }
@@ -138,10 +147,23 @@ static std::string get_kv(const std::string &cfg, const std::string &key) {
 static void companion_handler(int fd) {
     append_log("companion connected");
     char cmd = 0;
-    while (read_all(fd, &cmd, 1)) {
+    while (true) {
+        ssize_t r = recv(fd, &cmd, 1, 0);
+        if (r < 0 && errno == EINTR) continue;
+        if (r == 0) {
+            append_log("companion closed (eof)");
+            break;
+        }
+        if (r < 0) {
+            append_log("companion closed (errno=" + std::to_string(errno) + ")");
+            break;
+        }
         if (cmd == 'H') {
             std::string hb;
-            if (!recv_msg(fd, hb)) break;
+            if (!recv_msg(fd, hb)) {
+                append_log("companion closed during H");
+                break;
+            }
             append_log("heartbeat: " + hb);
             bool ok = write_file_str(STATE_PATH, hb);
             char ack = ok ? '1' : '0';
@@ -160,21 +182,28 @@ static void companion_handler(int fd) {
         } else if (cmd == 'W') {
             // Persist zygisk_state.json
             std::string state;
-            if (!recv_msg(fd, state)) break;
+            if (!recv_msg(fd, state)) {
+                append_log("companion closed during W");
+                break;
+            }
             bool ok = write_file_str(STATE_PATH, state);
             char ack = ok ? '1' : '0';
             if (!write_all(fd, &ack, 1)) break;
         } else if (cmd == 'L') {
             std::string line;
-            if (!recv_msg(fd, line)) break;
+            if (!recv_msg(fd, line)) {
+                append_log("companion closed during L");
+                break;
+            }
             append_log(line);
         } else if (cmd == 'Q') {
+            append_log("companion closed (quit)");
             break;
         } else {
+            append_log("companion closed (unknown cmd=" + std::to_string(static_cast<int>(cmd)) + ")");
             break;
         }
     }
-    append_log("companion closed");
     close(fd);
 }
 
@@ -264,6 +293,11 @@ static bool companion_write_state(int cfd, const std::string &json) {
     return write_all(cfd, &cmd, 1) && send_msg(cfd, json) && read_all(cfd, &ack, 1) && ack == '1';
 }
 
+static bool companion_log(int cfd, const std::string &line) {
+    char cmd = 'L';
+    return write_all(cfd, &cmd, 1) && send_msg(cfd, line);
+}
+
 static bool companion_heartbeat(int cfd, const std::string &json) {
     char cmd = 'H';
     char ack = 0;
@@ -272,10 +306,15 @@ static bool companion_heartbeat(int cfd, const std::string &json) {
 
 static void phone_worker(JavaVM *vm, int cfd) {
     // Immediately announce that Zygisk successfully injected into com.android.phone
-    companion_heartbeat(
+    bool hbOk = companion_heartbeat(
         cfd,
         "{\"active\":true,\"sim1Present\":false,\"sim2Present\":false,\"sim1Hw\":\"\",\"sim2Hw\":\"\",\"lastStatus\":\"Injected into com.android.phone — initializing PhoneFactory...\"}"
     );
+    if (!hbOk) {
+        LOGE("Initial companion_heartbeat failed (errno=%d)", errno);
+        close(cfd);
+        return;
+    }
 
     // Allow com.android.phone / PhoneFactory to finish initializing
     std::this_thread::sleep_for(std::chrono::seconds(8));
@@ -451,21 +490,36 @@ public:
 
         is_phone_ = true;
         companion_fd_ = api_->connectCompanion();
-        LOGI("Matched com.android.phone, companion_fd=%d", companion_fd_);
+        if (companion_fd_ >= 0) {
+            bool exempted = api_->exemptFd(companion_fd_);
+            LOGI("Matched com.android.phone, companion_fd=%d, exemptFd=%d", companion_fd_, exempted ? 1 : 0);
+            companion_log(
+                companion_fd_,
+                "preAppSpecialize matched com.android.phone (fd=" + std::to_string(companion_fd_) +
+                ", exemptFd=" + (exempted ? "true" : "false") + ")"
+            );
+            if (!exempted) {
+                LOGE("exemptFd returned false; Zygote will close companion fd during specialize");
+                companion_log(companion_fd_, "ERROR: exemptFd returned false — Zygote will close fd");
+                close(companion_fd_);
+                companion_fd_ = -1;
+            }
+        } else {
+            LOGE("connectCompanion failed in preAppSpecialize");
+        }
     }
 
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
         if (!is_phone_) return;
         if (companion_fd_ < 0) {
-            companion_fd_ = api_->connectCompanion();
-            LOGI("postAppSpecialize connectCompanion fd=%d", companion_fd_);
-        }
-        if (companion_fd_ < 0) {
-            LOGE("connectCompanion failed in both pre and post specialize");
+            LOGE("postAppSpecialize: companion_fd unavailable");
             return;
         }
+        companion_log(companion_fd_, "postAppSpecialize entered");
         JavaVM *vm = nullptr;
         if (env_->GetJavaVM(&vm) != JNI_OK || !vm) {
+            LOGE("GetJavaVM failed in postAppSpecialize");
+            companion_log(companion_fd_, "ERROR: GetJavaVM failed");
             close(companion_fd_);
             companion_fd_ = -1;
             return;
