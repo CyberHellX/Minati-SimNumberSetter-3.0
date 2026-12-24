@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minati SIMNumberSetter</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-soft: #eef2f8;
+      --text: #0f172a;
+      --muted: #526074;
+      --border: #dfe5ee;
+      --accent: #0ea5e9;
+      --accent-dark: #0284c7;
+      --accent-soft: #e0f2fe;
+      --success: #059669;
+      --danger: #dc2626;
+      --radius: 16px;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-soft: #1b2742;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #253352;
+      --accent: #38bdf8;
+      --accent-dark: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --success: #34d399;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 16px 16px 36px;
+    }
+
+    /* Top Brand Header */
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tg-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .tg-btn {
+      flex: 1;
+      min-width: 150px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .tg-btn.primary {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #fff;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 15px;
+    }
+
+    /* Info Strip */
+    .info-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .info-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .info-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .info-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .info-val {
+      margin-top: 2px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Banner */
+    .notice {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* Cards */
+    .section-title {
+      margin: 20px 2px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .sim-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .sim-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .sim-meta {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sources {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 11.5px;
+    }
+
+    .source-box {
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .source-box span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .source-box strong {
+      display: block;
+      margin-top: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="tel"], input[type="text"], textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent-dark);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #fff;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      background: transparent;
+    }
+
+    /* Toggle row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+
+    input:checked + .slider { background: var(--accent-dark); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Backup list */
+    .backup-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .backup-item:first-child { border-top: none; }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Footer */
+    .footer {
+      margin-top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+    }
+
+    .footer-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 4px;
+    }
+
+    .footer-sub {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- TOP HEADER WITH MODULE NAME + DEVELOPER & CHANNEL LINKS -->
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" />
+              <rect x="8" y="10" width="8" height="7" rx="1" />
+              <path d="M12 10v7" />
+              <path d="M8 13.5h8" />
+            </svg>
+          </div>
+          <div>
+            <h1>Minati SIMNumberSetter</h1>
+            <p class="brand-sub">v3.0 Zygisk · Android 12–16 · ReSukiSU / KSU / KSU Next</p>
+          </div>
+        </div>
+        <button id="themeBtn" class="icon-btn" type="button" title="Toggle Dark Mode" aria-label="Toggle dark mode">🌙</button>
+      </div>
+
+      <div class="tg-links">
+        <a class="tg-btn" href="https://t.me/ProfessorMinat" data-tg="https://t.me/ProfessorMinat">
+          👤 Developer: @ProfessorMinat
+        </a>
+        <a class="tg-btn primary" href="https://t.me/CyberHellMinati" data-tg="https://t.me/CyberHellMinati">
+          📢 Join Channel: @CyberHellMinati
+        </a>
+      </div>
+    </header>
+
+    <!-- DEVICE STATUS -->
+    <section class="info-grid" aria-label="Device status">
+      <div class="info-item">
+        <div class="info-label">Android</div>
+        <div class="info-val" id="infoAndroid">Detecting…</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">Root Manager</div>
+        <div class="info-val" id="infoManager">ReSukiSU</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">SQLite3</div>
+        <div class="info-val" id="infoSqlite">Checking…</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">Zygisk Hook</div>
+        <div class="info-val" id="infoZygisk">Checking…</div>
+      </div>
+    </section>
+
+    <div class="notice" id="modeNotice">
+      Dual-Engine: <strong>Zygisk EF_MSISDN</strong> writes directly onto the physical SIM chip via <span class="mono">com.android.phone</span>, and bundled <strong>sqlite3</strong> updates <span class="mono">telephony.db</span> with auto-backup.
+    </div>
+
+    <!-- SIM CARDS -->
+    <h2 class="section-title">SIM Slots (Dual-SIM Manager)</h2>
+    <div id="simsContainer"></div>
+
+    <!-- TOOLS & AUTOMATION -->
+    <h2 class="section-title">Automation &amp; Tools</h2>
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:14px;font-weight:700;">Auto-Apply DB on Boot</div>
+          <div style="font-size:12px;color:var(--muted);">Reapplies saved <span class="mono">telephony.db</span> numbers &amp; names after boot via <span class="mono">service.sh</span>.</div>
+        </div>
+        <label class="switch" aria-label="Toggle DB auto-apply on boot">
+          <input type="checkbox" id="autoApplyToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="toggle-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <div>
+          <div style="font-size:14px;font-weight:700;">Auto-Apply SIM EF_MSISDN (Zygisk)</div>
+          <div style="font-size:12px;color:var(--muted);">Calls <span class="mono">Phone.setLine1Number()</span> on boot inside <span class="mono">com.android.phone</span>.</div>
+        </div>
+        <label class="switch" aria-label="Toggle Zygisk hardware auto-apply on boot">
+          <input type="checkbox" id="hwAutoApplyToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <button class="btn" type="button" id="refreshBtn">🔄 Refresh All</button>
+        <button class="btn" type="button" id="hwRefreshBtn">📡 Read Hardware SIM</button>
+        <button class="btn" type="button" id="backupBtn">💾 Backup DB</button>
+        <button class="btn" type="button" id="reloadPhoneBtn">📶 Reload Telephony</button>
+      </div>
+    </div>
+
+    <!-- BACKUPS -->
+    <h2 class="section-title">Database Backups</h2>
+    <div class="card" id="backupsContainer">
+      <div style="font-size:12.5px;color:var(--muted);">Loading backups…</div>
+    </div>
+
+    <!-- CONFIG EXPORT -->
+    <h2 class="section-title">Config Export (<span class="mono">config.conf</span>)</h2>
+    <div class="card">
+      <textarea id="configBox" rows="6" readonly class="mono" style="font-size:12px;"></textarea>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn" type="button" id="copyConfigBtn">📋 Copy Config</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM FOOTER WITH DEVELOPER & CHANNEL LINKS -->
+    <footer class="footer">
+      <p class="footer-title">Minati SIMNumberSetter v3.0 (Zygisk + WebUI)</p>
+      <p class="footer-sub">Android 12–16 · ReSukiSU / KernelSU / KernelSU Next / APatch / Magisk</p>
+      <div class="tg-links" style="border-top:none;padding-top:0;">
+        <a class="tg-btn" href="https://t.me/ProfessorMinat" data-tg="https://t.me/ProfessorMinat">
+          👤 Developer: https://t.me/ProfessorMinat
+        </a>
+        <a class="tg-btn primary" href="https://t.me/CyberHellMinati" data-tg="https://t.me/CyberHellMinati">
+          📢 Join Telegram: https://t.me/CyberHellMinati
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SCRIPT = "/data/adb/modules/minati_simnumbersetter/bin/minati_sim.sh";
+    const isKsu = typeof window.ksu !== "undefined" && typeof window.ksu.exec === "function";
+
+    // Browser demo state when opened outside ReSukiSU WebUI
+    const DEMO_KEY = "minati_sim_demo_state_v2";
+    const defaultDemo = {
+      sims: [
+        {
+          id: 1,
+          slot: 0,
+          displayName: "SIM 1 - Jio",
+          carrierName: "Jio 4G",
+          number: "",
+          carrierSource: "",
+          uiccSource: "",
+          imsSource: "+919876543210"
+        },
+        {
+          id: 2,
+          slot: 1,
+          displayName: "SIM 2 - Airtel",
+          carrierName: "Airtel",
+          number: "+919123456789",
+          carrierSource: "+919123456789",
+          uiccSource: "",
+          imsSource: "+919123456789"
+        }
+      ],
+      autoApply: false,
+      backups: [
+        { name: "telephony_20261224_100000.db", size: 98304 }
+      ]
+    };
+
+    function loadDemo() {
+      try {
+        const raw = localStorage.getItem(DEMO_KEY);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(defaultDemo));
+      } catch {
+        return JSON.parse(JSON.stringify(defaultDemo));
+      }
+    }
+    function saveDemo(state) {
+      try { localStorage.setItem(DEMO_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      if (isKsu && typeof window.ksu.toast === "function") {
+        try { window.ksu.toast(msg); } catch {}
+      }
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function execRoot(cmd) {
+      return new Promise((resolve) => {
+        if (!isKsu) {
+          resolve({ errno: -1, stdout: "", stderr: "Not in ReSukiSU WebUI" });
+          return;
+        }
+        const cbName = "__ksu_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        window[cbName] = (errno, stdout, stderr) => {
+          delete window[cbName];
+          resolve({ errno, stdout: stdout || "", stderr: stderr || "" });
+        };
+        try {
+          const maybe = window.ksu.exec(cmd, "{}", cbName);
+          if (maybe && typeof maybe.then === "function") {
+            maybe.then((res) => {
+              delete window[cbName];
+              resolve(res);
+            }).catch((err) => {
+              delete window[cbName];
+              resolve({ errno: 1, stdout: "", stderr: String(err) });
+            });
+          } else if (typeof maybe === "string") {
+            delete window[cbName];
+            resolve({ errno: 0, stdout: maybe, stderr: "" });
+          }
+        } catch (err) {
+          delete window[cbName];
+          resolve({ errno: 1, stdout: "", stderr: String(err) });
+        }
+      });
+    }
+
+    function safeJson(str, fallback) {
+      try { return JSON.parse(str.trim()); } catch { return fallback; }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function shQuote(val) {
+      return "'" + String(val ?? "").replace(/'/g, "'\\''") + "'";
+    }
+
+    function openTelegram(url) {
+      if (isKsu) {
+        execRoot(`sh ${shQuote(SCRIPT)} open-url ${shQuote(url)}`);
+        showToast("Opening Telegram: " + url);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    document.querySelectorAll("[data-tg]").forEach((a) => {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        openTelegram(a.getAttribute("data-tg"));
+      });
+    });
+
+    // Dark theme toggle
+    const themeBtn = document.getElementById("themeBtn");
+    const savedTheme = (() => { try { return localStorage.getItem("minati_theme"); } catch { return null; } })();
+    if (savedTheme === "dark") {
+      document.body.classList.add("dark");
+      themeBtn.textContent = "☀️";
+    }
+    themeBtn.addEventListener("click", () => {
+      const dark = document.body.classList.toggle("dark");
+      themeBtn.textContent = dark ? "☀️" : "🌙";
+      try { localStorage.setItem("minati_theme", dark ? "dark" : "light"); } catch {}
+    });
+
+    let currentZygisk = { active: false, sim1Hw: "", sim2Hw: "", lastStatus: "" };
+
+    async function loadAll() {
+      if (!isKsu) {
+        const d = loadDemo();
+        currentZygisk = {
+          active: true,
+          sim1Hw: d.sims[0]?.uiccSource || "",
+          sim2Hw: d.sims[1]?.uiccSource || "",
+          lastStatus: "Zygisk hook active (preview mode)"
+        };
+        document.getElementById("infoAndroid").textContent = "15 (API 35)";
+        document.getElementById("infoManager").textContent = "ReSukiSU";
+        document.getElementById("infoSqlite").textContent = "Bundled";
+        document.getElementById("infoZygisk").textContent = "Active";
+        document.getElementById("modeNotice").innerHTML =
+          "<strong>Zygisk Active:</strong> Dual-Engine ready — both <strong>Hardware EF_MSISDN</strong> &amp; <span class=\"mono\">telephony.db</span> are online.";
+        document.getElementById("autoApplyToggle").checked = !!d.autoApply;
+        document.getElementById("hwAutoApplyToggle").checked = !!d.hwAutoApply;
+        renderSims(d.sims);
+        renderBackups(d.backups);
+        renderConfig(buildDemoConfig(d));
+        return;
+      }
+
+      const [infoRes, listRes, zRes, bkpRes, cfgRes] = await Promise.all([
+        execRoot(`sh ${shQuote(SCRIPT)} info`),
+        execRoot(`sh ${shQuote(SCRIPT)} list`),
+        execRoot(`sh ${shQuote(SCRIPT)} zygisk-status`),
+        execRoot(`sh ${shQuote(SCRIPT)} backups`),
+        execRoot(`sh ${shQuote(SCRIPT)} get-config`),
+      ]);
+
+      currentZygisk = safeJson(zRes.stdout, { active: false, sim1Hw: "", sim2Hw: "", lastStatus: "Inactive" });
+
+      const info = safeJson(infoRes.stdout, null);
+      if (info) {
+        document.getElementById("infoAndroid").textContent = `${info.android} (API ${info.sdk})`;
+        document.getElementById("infoManager").textContent = info.manager || "ReSukiSU";
+        document.getElementById("infoSqlite").textContent = info.sqlite ? "Bundled/OK" : "Missing";
+        document.getElementById("infoZygisk").textContent = currentZygisk.active ? "Active" : "Inactive";
+        document.getElementById("autoApplyToggle").checked = Number(info.autoApply) === 1;
+        document.getElementById("hwAutoApplyToggle").checked = Number(info.hwAutoApply) === 1;
+        const notice = document.getElementById("modeNotice");
+        if (!currentZygisk.active) {
+          notice.innerHTML =
+            `<strong>Zygisk Status:</strong> ${escapeHtml(currentZygisk.lastStatus || "Waiting for ReZygisk/ZygiskNext + reboot")}. DB editing via sqlite3 still works right away.`;
+        } else {
+          notice.innerHTML =
+            `<strong>Zygisk Active:</strong> ${escapeHtml(currentZygisk.lastStatus || "Connected to com.android.phone")}. Both <strong>Hardware EF_MSISDN</strong> &amp; <strong>telephony.db</strong> engines are ready.`;
+        }
+      }
+
+      const listData = safeJson(listRes.stdout, { error: "Could not read SIM list", sims: [] });
+      if (listData.error) {
+        document.getElementById("simsContainer").innerHTML =
+          `<div class="card" style="color:var(--danger);font-size:13px;">${escapeHtml(listData.error)}</div>`;
+      } else {
+        renderSims(listData.sims || []);
+      }
+
+      const bkpData = safeJson(bkpRes.stdout, { backups: [] });
+      renderBackups(bkpData.backups || []);
+      renderConfig(cfgRes.stdout || "AUTO_APPLY=0\nHW_AUTO_APPLY=0\n");
+    }
+
+    function buildDemoConfig(d) {
+      const s1 = d.sims[0] || {};
+      const s2 = d.sims[1] || {};
+      return [
+        "# Minati SIMNumberSetter v3.0 Configuration",
+        `AUTO_APPLY=${d.autoApply ? 1 : 0}`,
+        `HW_AUTO_APPLY=${d.hwAutoApply ? 1 : 0}`,
+        `SIM1_SUB_ID=${s1.id || ""}`,
+        `SIM1_NUMBER=${s1.number || ""}`,
+        `SIM1_NAME=${s1.displayName || ""}`,
+        `SIM2_SUB_ID=${s2.id || ""}`,
+        `SIM2_NUMBER=${s2.number || ""}`,
+        `SIM2_NAME=${s2.displayName || ""}`,
+      ].join("\n");
+    }
+
+    function renderConfig(text) {
+      document.getElementById("configBox").value = text;
+    }
+
+    function renderSims(sims) {
+      const container = document.getElementById("simsContainer");
+      if (!sims.length) {
+        container.innerHTML = `<div class="card" style="font-size:13px;color:var(--muted);">No active SIM entries found in siminfo.</div>`;
+        return;
+      }
+
+      container.innerHTML = sims.map((sim) => {
+        const slotText = sim.slot >= 0 ? `SIM ${sim.slot + 1}` : `Sub ${sim.id}`;
+        const hwVal = sim.slot === 0 ? currentZygisk.sim1Hw : (sim.slot === 1 ? currentZygisk.sim2Hw : "");
+        const curNum = sim.number || hwVal || sim.carrierSource || sim.uiccSource || sim.imsSource || "Unknown";
+        return `
+          <div class="card" data-sub="${sim.id}" data-slot="${sim.slot}">
+            <div class="sim-head">
+              <div>
+                <h3 class="sim-title">${escapeHtml(slotText)} — ${escapeHtml(sim.displayName || sim.carrierName || "Unnamed SIM")}</h3>
+                <p class="sim-meta">Carrier: ${escapeHtml(sim.carrierName || "Unknown")} · Sub ID: ${sim.id} · Current: <span class="mono">${escapeHtml(curNum)}</span></p>
+              </div>
+            </div>
+
+            <div class="sources">
+              <div class="source-box"><span>Hardware EF_MSISDN</span><strong>${escapeHtml(hwVal || "—")}</strong></div>
+              <div class="source-box"><span>Carrier Source</span><strong>${escapeHtml(sim.carrierSource || "—")}</strong></div>
+              <div class="source-box"><span>IMS / VoLTE</span><strong>${escapeHtml(sim.imsSource || "—")}</strong></div>
+            </div>
+
+            <div class="field">
+              <div class="field-label">
+                <span>Subscriber Number (MSISDN)</span>
+                <span class="mono js-count">${String(sim.number || hwVal || "").length}/20</span>
+              </div>
+              <input type="tel" class="js-num" maxlength="20" placeholder="+919876543210" value="${escapeHtml(sim.number || hwVal || "")}" />
+            </div>
+
+            <div class="field">
+              <div class="field-label"><span>Display Name</span></div>
+              <input type="text" class="js-name" maxlength="32" placeholder="SIM Display Name" value="${escapeHtml(sim.displayName || "")}" />
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary js-save-both">Save Both (SIM + DB)</button>
+              <button type="button" class="btn js-save-hw">Write Hardware SIM</button>
+              <button type="button" class="btn js-save-num">DB Only</button>
+              <button type="button" class="btn js-save-name">Save Name</button>
+              <button type="button" class="btn btn-danger js-clear-num">Clear</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".card").forEach((card) => {
+        const subId = Number(card.dataset.sub);
+        const slot = Number(card.dataset.slot);
+        const numInput = card.querySelector(".js-num");
+        const countEl = card.querySelector(".js-count");
+        const nameInput = card.querySelector(".js-name");
+
+        numInput.addEventListener("input", () => {
+          numInput.value = numInput.value.replace(/[^0-9+]/g, "").slice(0, 20);
+          countEl.textContent = `${numInput.value.length}/20`;
+        });
+
+        card.querySelector(".js-save-both").addEventListener("click", async () => {
+          await saveNumber(subId, slot, numInput.value);
+          if (slot === 0 || slot === 1) await saveHardwareNumber(slot, numInput.value);
+        });
+        card.querySelector(".js-save-hw").addEventListener("click", () => saveHardwareNumber(slot, numInput.value));
+        card.querySelector(".js-save-num").addEventListener("click", () => saveNumber(subId, slot, numInput.value));
+        card.querySelector(".js-clear-num").addEventListener("click", async () => {
+          await saveNumber(subId, slot, "");
+          if (slot === 0 || slot === 1) await saveHardwareNumber(slot, "");
+        });
+        card.querySelector(".js-save-name").addEventListener("click", () => saveName(subId, slot, nameInput.value));
+      });
+    }
+
+    async function saveHardwareNumber(slot, number) {
+      const clean = String(number || "").replace(/[^0-9+]/g, "").slice(0, 20);
+      if (slot !== 0 && slot !== 1) {
+        showToast("Invalid SIM slot for hardware write");
+        return;
+      }
+      if (!isKsu) {
+        const d = loadDemo();
+        const target = d.sims.find((s) => s.slot === slot);
+        if (target) target.uiccSource = clean;
+        saveDemo(d);
+        showToast(clean ? `Hardware EF_MSISDN queued on SIM${slot + 1}: ${clean}` : `Cleared EF_MSISDN on SIM${slot + 1}`);
+        loadAll();
+        return;
+      }
+      showToast(`Writing EF_MSISDN to SIM${slot + 1} via Zygisk…`);
+      const res = await execRoot(`sh ${shQuote(SCRIPT)} hw-set ${shQuote(slot)} ${shQuote(clean)}`);
+      const data = safeJson(res.stdout, { ok: false, error: res.stderr || "Zygisk trigger failed" });
+      if (data.ok) {
+        showToast((data.state && data.state.lastStatus) || "Hardware SIM updated");
+        loadAll();
+      } else {
+        showToast("HW Error: " + data.error);
+      }
+    }
+
+    async function saveNumber(subId, slot, number) {
+      const clean = String(number || "").replace(/[^0-9+]/g, "").slice(0, 20);
+      if (!isKsu) {
+        const d = loadDemo();
+        const target = d.sims.find((s) => s.id === subId);
+        if (target) {
+          target.number = clean;
+          target.carrierSource = clean;
+          target.uiccSource = clean;
+        }
+        const ts = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+        d.backups.unshift({ name: `telephony_${ts}.db`, size: 98304 });
+        d.backups = d.backups.slice(0, 6);
+        saveDemo(d);
+        showToast(clean ? `Saved ${clean} (auto-backed up)` : "Cleared subscriber number");
+        loadAll();
+        return;
+      }
+
+      const res = await execRoot(`sh ${shQuote(SCRIPT)} set-number ${shQuote(subId)} ${shQuote(clean)} ${shQuote(slot)}`);
+      const data = safeJson(res.stdout, { ok: false, error: res.stderr || "Update failed" });
+      if (data.ok) {
+        showToast(clean ? `Saved ${clean} — tap Reload Telephony or reboot` : "Cleared — tap Reload Telephony or reboot");
+        loadAll();
+      } else {
+        showToast("Error: " + data.error);
+      }
+    }
+
+    async function saveName(subId, slot, name) {
+      const clean = String(name || "").trim().slice(0, 32);
+      if (!clean) {
+        showToast("Display name cannot be empty");
+        return;
+      }
+      if (!isKsu) {
+        const d = loadDemo();
+        const target = d.sims.find((s) => s.id === subId);
+        if (target) target.displayName = clean;
+        saveDemo(d);
+        showToast(`Renamed SIM to "${clean}"`);
+        loadAll();
+        return;
+      }
+
+      const safe = clean.replace(/[';`$\\|]/g, "");
+      const res = await execRoot(`sh ${shQuote(SCRIPT)} set-name ${shQuote(subId)} ${shQuote(safe)} ${shQuote(slot)}`);
+      const data = safeJson(res.stdout, { ok: false, error: res.stderr || "Rename failed" });
+      showToast(data.ok ? `Renamed to "${clean}" — tap Reload Telephony` : "Error: " + data.error);
+      if (data.ok) loadAll();
+    }
+
+    function renderBackups(backups) {
+      const el = document.getElementById("backupsContainer");
+      if (!backups.length) {
+        el.innerHTML = `<div style="font-size:12.5px;color:var(--muted);">No backups yet. A backup is created automatically before every change.</div>`;
+        return;
+      }
+      el.innerHTML = backups.map((b) => `
+        <div class="backup-item">
+          <div style="min-width:0;">
+            <div class="mono" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(b.name)}</div>
+            <div style="font-size:11px;color:var(--muted);">${Math.round((b.size || 0) / 1024)} KB</div>
+          </div>
+          <button type="button" class="btn js-restore" data-file="${escapeHtml(b.name)}">Restore</button>
+        </div>
+      `).join("");
+
+      el.querySelectorAll(".js-restore").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const file = btn.dataset.file;
+          if (!isKsu) {
+            showToast(`Restored ${file} (demo)`);
+            return;
+          }
+          const res = await execRoot(`sh ${shQuote(SCRIPT)} restore ${shQuote(file)}`);
+          const data = safeJson(res.stdout, { ok: false, error: "Restore failed" });
+          showToast(data.ok ? `Restored ${file} — telephony reloading` : "Error: " + data.error);
+          if (data.ok) loadAll();
+        });
+      });
+    }
+
+    document.getElementById("autoApplyToggle").addEventListener("change", async (e) => {
+      const val = e.target.checked ? 1 : 0;
+      if (!isKsu) {
+        const d = loadDemo();
+        d.autoApply = !!val;
+        saveDemo(d);
+        renderConfig(buildDemoConfig(d));
+        showToast(val ? "DB Auto-Apply on Boot enabled" : "DB Auto-Apply on Boot disabled");
+        return;
+      }
+      await execRoot(`sh ${shQuote(SCRIPT)} set-auto ${shQuote(val)}`);
+      showToast(val ? "DB Auto-Apply on Boot enabled" : "DB Auto-Apply on Boot disabled");
+      loadAll();
+    });
+
+    document.getElementById("hwAutoApplyToggle").addEventListener("change", async (e) => {
+      const val = e.target.checked ? 1 : 0;
+      if (!isKsu) {
+        const d = loadDemo();
+        d.hwAutoApply = !!val;
+        saveDemo(d);
+        renderConfig(buildDemoConfig(d));
+        showToast(val ? "Zygisk HW Auto-Apply enabled" : "Zygisk HW Auto-Apply disabled");
+        return;
+      }
+      await execRoot(`sh ${shQuote(SCRIPT)} set-hw-auto ${shQuote(val)}`);
+      showToast(val ? "Zygisk HW Auto-Apply enabled" : "Zygisk HW Auto-Apply disabled");
+      loadAll();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      loadAll();
+      showToast("SIM data refreshed");
+    });
+
+    document.getElementById("hwRefreshBtn").addEventListener("click", async () => {
+      if (!isKsu) {
+        showToast("Refreshed hardware EF_MSISDN (demo)");
+        loadAll();
+        return;
+      }
+      showToast("Reading EF_MSISDN from modem via Zygisk…");
+      await execRoot(`sh ${shQuote(SCRIPT)} hw-refresh`);
+      loadAll();
+    });
+
+    document.getElementById("backupBtn").addEventListener("click", async () => {
+      if (!isKsu) {
+        const d = loadDemo();
+        const ts = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+        d.backups.unshift({ name: `telephony_${ts}.db`, size: 98304 });
+        saveDemo(d);
+        renderBackups(d.backups);
+        showToast(`Created backup telephony_${ts}.db`);
+        return;
+      }
+      const res = await execRoot(`sh ${shQuote(SCRIPT)} backup-now`);
+      const data = safeJson(res.stdout, { ok: false, error: "Backup failed" });
+      showToast(data.ok ? `Backup created: ${data.name}` : "Error: " + data.error);
+      if (data.ok) loadAll();
+    });
+
+    document.getElementById("reloadPhoneBtn").addEventListener("click", async () => {
+      if (!isKsu) {
+        showToast("Requested com.android.phone reload (demo)");
+        return;
+      }
+      await execRoot(`sh ${shQuote(SCRIPT)} refresh-phone`);
+      showToast("Telephony process reloaded");
+      setTimeout(loadAll, 2500);
+    });
+
+    document.getElementById("copyConfigBtn").addEventListener("click", async () => {
+      const box = document.getElementById("configBox");
+      try {
+        await navigator.clipboard.writeText(box.value);
+        showToast("config.conf copied");
+      } catch {
+        box.select();
+        showToast("Select and copy the config text");
+      }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

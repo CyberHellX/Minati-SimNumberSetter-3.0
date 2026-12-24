@@ -1,0 +1,160 @@
+name: Build Minati SIMNumberSetter (Zygisk + WebUI)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Zygisk Module Zip
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r26d
+          link-to-sdk: false
+
+      - name: Fetch official Zygisk API v4 header
+        run: |
+          mkdir -p module/zygisk_src/jni
+          curl -fsSL \
+            https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp \
+            -o module/zygisk_src/jni/zygisk.hpp
+
+      - name: Compile Zygisk native libraries (arm64-v8a & armeabi-v7a)
+        env:
+          NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          "$NDK_ROOT/ndk-build" \
+            -C module/zygisk_src \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=jni/Android.mk \
+            NDK_APPLICATION_MK=jni/Application.mk \
+            -j$(nproc)
+          mkdir -p module/zygisk
+          cp -f module/zygisk_src/libs/arm64-v8a/libminati_simnumbersetter.so module/zygisk/arm64-v8a.so
+          cp -f module/zygisk_src/libs/armeabi-v7a/libminati_simnumbersetter.so module/zygisk/armeabi-v7a.so
+          ls -lh module/zygisk/
+
+      - name: Compile bundled sqlite3 CLI from official SQLite amalgamation
+        env:
+          NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          SQLITE_VER="sqlite-amalgamation-3470200"
+          curl -fsSL "https://www.sqlite.org/2024/${SQLITE_VER}.zip" -o /tmp/sqlite.zip
+          unzip -q /tmp/sqlite.zip -d /tmp
+          TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+
+          mkdir -p module/bin/arm64-v8a module/bin/armeabi-v7a
+
+          "$TOOLCHAIN/aarch64-linux-android26-clang" \
+            -O2 -Os -fPIE -pie \
+            -DSQLITE_THREADSAFE=0 \
+            -DSQLITE_OMIT_LOAD_EXTENSION \
+            -DSQLITE_ENABLE_FTS5 \
+            -DHAVE_USLEEP=1 \
+            "/tmp/${SQLITE_VER}/shell.c" \
+            "/tmp/${SQLITE_VER}/sqlite3.c" \
+            -o module/bin/arm64-v8a/sqlite3 -lm
+
+          "$TOOLCHAIN/armv7a-linux-androideabi26-clang" \
+            -O2 -Os -fPIE -pie \
+            -DSQLITE_THREADSAFE=0 \
+            -DSQLITE_OMIT_LOAD_EXTENSION \
+            -DSQLITE_ENABLE_FTS5 \
+            -DHAVE_USLEEP=1 \
+            "/tmp/${SQLITE_VER}/shell.c" \
+            "/tmp/${SQLITE_VER}/sqlite3.c" \
+            -o module/bin/armeabi-v7a/sqlite3 -lm
+
+          "$TOOLCHAIN/llvm-strip" module/bin/arm64-v8a/sqlite3 module/bin/armeabi-v7a/sqlite3
+          ls -lh module/bin/arm64-v8a/sqlite3 module/bin/armeabi-v7a/sqlite3
+
+      - name: Validate shell scripts syntax
+        run: |
+          for s in \
+            module/customize.sh \
+            module/service.sh \
+            module/action.sh \
+            module/uninstall.sh \
+            module/bin/minati_sim.sh \
+            module/META-INF/com/google/android/update-binary; do
+            sh -n "$s"
+            echo "OK: $s"
+          done
+
+      - name: Package flashable zip
+        run: |
+          OUT_ZIP="$GITHUB_WORKSPACE/Minati_SIMNumberSetter_v3.0_Zygisk.zip"
+          python3 - <<PY
+          import os, zipfile, stat
+
+          mod_root = "module"
+          out_zip = "${OUT_ZIP}"
+          skip_prefixes = ("zygisk_src/",)
+          exec_files = {
+              "customize.sh",
+              "service.sh",
+              "action.sh",
+              "uninstall.sh",
+              "bin/minati_sim.sh",
+              "bin/arm64-v8a/sqlite3",
+              "bin/armeabi-v7a/sqlite3",
+              "META-INF/com/google/android/update-binary",
+          }
+
+          with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for dirpath, dirnames, filenames in os.walk(mod_root):
+                  dirnames.sort()
+                  filenames.sort()
+                  for fn in filenames:
+                      full = os.path.join(dirpath, fn)
+                      rel = os.path.relpath(full, mod_root).replace("\\\\", "/")
+                      if rel.startswith(skip_prefixes):
+                          continue
+                      data = open(full, "rb").read()
+                      if not rel.endswith(".so") and "sqlite3" not in rel:
+                          data = data.replace(b"\r\n", b"\n")
+                      zi = zipfile.ZipInfo(rel)
+                      zi.compress_type = zipfile.ZIP_DEFLATED
+                      mode = 0o755 if (rel in exec_files or rel.endswith(".so")) else 0o644
+                      zi.external_attr = (stat.S_IFREG | mode) << 16
+                      zf.writestr(zi, data)
+
+          print("Packaged:", out_zip, os.path.getsize(out_zip), "bytes")
+          PY
+          sha256sum "$OUT_ZIP" > "$OUT_ZIP.sha256"
+          cat "$OUT_ZIP.sha256"
+
+      - name: Upload flashable module artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Minati_SIMNumberSetter_v3.0_Zygisk
+          path: |
+            Minati_SIMNumberSetter_v3.0_Zygisk.zip
+            Minati_SIMNumberSetter_v3.0_Zygisk.zip.sha256
+
+      - name: Publish GitHub Release on tag push
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Minati_SIMNumberSetter_v3.0_Zygisk.zip
+            Minati_SIMNumberSetter_v3.0_Zygisk.zip.sha256
+          body: |
+            ## Minati SIMNumberSetter v3.0 (Zygisk + WebUI)
+            - **Compatibility:** Android 12–16 (API 31–36) · ReSukiSU · KernelSU · KernelSU Next · APatch · Magisk
+            - **Dual Engine:** Native Zygisk API v4 hook (`com.android.phone`) for true hardware **EF_MSISDN** + bundled `sqlite3` for `telephony.db` (`siminfo`)
+            - **Developer:** https://t.me/ProfessorMinat
+            - **Join Telegram Channel:** https://t.me/CyberHellMinati
