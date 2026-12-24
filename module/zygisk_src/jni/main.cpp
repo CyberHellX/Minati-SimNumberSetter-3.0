@@ -23,6 +23,16 @@ static constexpr const char *MOD_DIR = "/data/adb/modules/minati_simnumbersetter
 static constexpr const char *CONFIG_PATH = "/data/adb/modules/minati_simnumbersetter/config.conf";
 static constexpr const char *TRIGGER_PATH = "/data/adb/modules/minati_simnumbersetter/apply.trigger";
 static constexpr const char *STATE_PATH = "/data/adb/modules/minati_simnumbersetter/zygisk_state.json";
+static constexpr const char *LOG_PATH = "/data/adb/modules/minati_simnumbersetter/zygisk.log";
+
+static void append_log(const std::string &line) {
+    mkdir(MOD_DIR, 0755);
+    std::ofstream ofs(LOG_PATH, std::ios::app);
+    if (!ofs.is_open()) return;
+    ofs << line << "\n";
+    ofs.close();
+    chmod(LOG_PATH, 0644);
+}
 
 static bool write_all(int fd, const void *buf, size_t len) {
     const uint8_t *p = static_cast<const uint8_t *>(buf);
@@ -126,9 +136,17 @@ static std::string get_kv(const std::string &cfg, const std::string &key) {
 
 // Companion runs as root (UID 0), avoiding SELinux denial when com.android.phone needs /data/adb files
 static void companion_handler(int fd) {
+    append_log("companion connected");
     char cmd = 0;
     while (read_all(fd, &cmd, 1)) {
-        if (cmd == 'R') {
+        if (cmd == 'H') {
+            std::string hb;
+            if (!recv_msg(fd, hb)) break;
+            append_log("heartbeat: " + hb);
+            bool ok = write_file_str(STATE_PATH, hb);
+            char ack = ok ? '1' : '0';
+            if (!write_all(fd, &ack, 1)) break;
+        } else if (cmd == 'R') {
             // Send config.conf contents
             send_msg(fd, read_file_str(CONFIG_PATH));
         } else if (cmd == 'P') {
@@ -136,6 +154,7 @@ static void companion_handler(int fd) {
             std::string trig = read_file_str(TRIGGER_PATH);
             if (!trig.empty()) {
                 unlink(TRIGGER_PATH);
+                append_log("trigger consumed: " + trig);
             }
             send_msg(fd, trig);
         } else if (cmd == 'W') {
@@ -145,12 +164,17 @@ static void companion_handler(int fd) {
             bool ok = write_file_str(STATE_PATH, state);
             char ack = ok ? '1' : '0';
             if (!write_all(fd, &ack, 1)) break;
+        } else if (cmd == 'L') {
+            std::string line;
+            if (!recv_msg(fd, line)) break;
+            append_log(line);
         } else if (cmd == 'Q') {
             break;
         } else {
             break;
         }
     }
+    append_log("companion closed");
     close(fd);
 }
 
@@ -240,9 +264,21 @@ static bool companion_write_state(int cfd, const std::string &json) {
     return write_all(cfd, &cmd, 1) && send_msg(cfd, json) && read_all(cfd, &ack, 1) && ack == '1';
 }
 
+static bool companion_heartbeat(int cfd, const std::string &json) {
+    char cmd = 'H';
+    char ack = 0;
+    return write_all(cfd, &cmd, 1) && send_msg(cfd, json) && read_all(cfd, &ack, 1) && ack == '1';
+}
+
 static void phone_worker(JavaVM *vm, int cfd) {
+    // Immediately announce that Zygisk successfully injected into com.android.phone
+    companion_heartbeat(
+        cfd,
+        "{\"active\":true,\"sim1Present\":false,\"sim2Present\":false,\"sim1Hw\":\"\",\"sim2Hw\":\"\",\"lastStatus\":\"Injected into com.android.phone — initializing PhoneFactory...\"}"
+    );
+
     // Allow com.android.phone / PhoneFactory to finish initializing
-    std::this_thread::sleep_for(std::chrono::seconds(10));
+    std::this_thread::sleep_for(std::chrono::seconds(8));
 
     JNIEnv *env = nullptr;
     if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK || !env) {
@@ -419,7 +455,15 @@ public:
     }
 
     void postAppSpecialize(const zygisk::AppSpecializeArgs *) override {
-        if (!is_phone_ || companion_fd_ < 0) return;
+        if (!is_phone_) return;
+        if (companion_fd_ < 0) {
+            companion_fd_ = api_->connectCompanion();
+            LOGI("postAppSpecialize connectCompanion fd=%d", companion_fd_);
+        }
+        if (companion_fd_ < 0) {
+            LOGE("connectCompanion failed in both pre and post specialize");
+            return;
+        }
         JavaVM *vm = nullptr;
         if (env_->GetJavaVM(&vm) != JNI_OK || !vm) {
             close(companion_fd_);

@@ -504,9 +504,35 @@ cmd_zygisk_status() {
   if [ -f "$STATE_FILE" ]; then
     cat "$STATE_FILE"
     printf '\n'
-  else
-    printf '{"active":false,"lastStatus":"Waiting for Zygisk hook in com.android.phone (reboot after install & ensure ReZygisk/ZygiskNext is active)"}\n'
+    return 0
   fi
+
+  PROVIDER=""
+  [ -d /data/adb/modules/rezygisk ] && [ ! -f /data/adb/modules/rezygisk/disable ] && PROVIDER="ReZygisk"
+  [ -z "$PROVIDER" ] && [ -d /data/adb/modules/zygisksu ] && [ ! -f /data/adb/modules/zygisksu/disable ] && PROVIDER="ZygiskNext"
+  [ -z "$PROVIDER" ] && [ -d /data/adb/modules/neozygisk ] && [ ! -f /data/adb/modules/neozygisk/disable ] && PROVIDER="NeoZygisk"
+  [ -z "$PROVIDER" ] && [ -d /data/adb/magisk ] && PROVIDER="Magisk Zygisk"
+
+  HAS_SO=0
+  [ -f "$MODDIR/zygisk/arm64-v8a.so" ] || [ -f "$MODDIR/zygisk/armeabi-v7a.so" ] && HAS_SO=1
+
+  LAST_LOG=""
+  [ -f "$MODDIR/zygisk.log" ] && LAST_LOG="$(tail -n 1 "$MODDIR/zygisk.log" 2>/dev/null)"
+
+  if [ "$HAS_SO" -eq 0 ]; then
+    MSG="zygisk/*.so missing in module folder."
+  elif [ -z "$PROVIDER" ]; then
+    MSG="No Zygisk provider detected. Install ReZygisk or ZygiskNext, then reboot."
+  elif [ -n "$LAST_LOG" ]; then
+    MSG="$PROVIDER detected, last log: $LAST_LOG"
+  else
+    MSG="$PROVIDER detected, waiting for com.android.phone hook (check ReZygisk is active & reboot or tap Reload Telephony)."
+  fi
+
+  printf '{"active":false,"provider":"%s","hasSo":%s,"lastStatus":"%s"}\n' \
+    "$(json_escape "$PROVIDER")" \
+    "$([ "$HAS_SO" -eq 1 ] && echo true || echo false)" \
+    "$(json_escape "$MSG")"
 }
 
 cmd_hw_set() {
