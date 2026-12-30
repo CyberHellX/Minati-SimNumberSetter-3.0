@@ -1,9 +1,0 @@
-id=minati_simnumbersetter
-name=Minati SIMNumberSetter
-version=v3.0 (Zygisk)
-versionCode=300
-author=ProfessorMinat (@ProfessorMinat)
-description=Minati SIMNumberSetter v3.0 for Android 12-16 (ReSukiSU, KernelSU, KernelSU Next, APatch, Magisk). Native Zygisk API v4 hook for true Dual-SIM hardware EF_MSISDN + bundled sqlite3 for telephony.db with WebUI, auto-backup & boot auto-apply. Dev: https://t.me/ProfessorMinat | Channel: https://t.me/CyberHellMinati
-updateJson=
-support=https://t.me/CyberHellMinati
-developer=https://t.me/ProfessorMinat
