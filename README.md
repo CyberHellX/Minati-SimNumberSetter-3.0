@@ -31,7 +31,3 @@ Works on **ReSukiSU**, **KernelSU**, **KernelSU Next**, **APatch**, and **Magisk
 4. Flash in **ReSukiSU / KernelSU / KernelSU Next / APatch / Magisk** (enable **ReZygisk** or **ZygiskNext** for hardware EF_MSISDN mode), reboot, and open the WebUI.
 
 *On Magisk, open the WebUI via KsuWebUIStandalone or MMRL.*
-
-## Credits & License
-
-Inspired by [KieronQuinn/SIMNumberSetter](https://github.com/KieronQuinn/SIMNumberSetter). Licensed under GPLv3.
