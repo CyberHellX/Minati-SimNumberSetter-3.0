@@ -1,6 +1,0 @@
-{
-  "name": "SIM Number Setter — Repo Explorer",
-  "description": "Interactive source code explorer, architecture breakdown, and faithful Material 3 preview of KieronQuinn/SIMNumberSetter (Android Xposed module).",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
